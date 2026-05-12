@@ -1,0 +1,58 @@
+from datetime import datetime, timedelta
+from math import isfinite
+
+from .embeddings import Embedder, EmbeddingError, normalize
+from .models import Issue, Release, Report, Ticket
+
+
+def cosine(left: list[float], right: list[float]) -> float:
+    return sum(a * b for a, b in zip(left, right, strict=True))
+
+
+def analyze(tickets: list[Ticket], releases: list[Release], embedder: Embedder, as_of: datetime, days: int = 14) -> Report:
+    if not 1 <= days <= 90 or as_of.tzinfo is None:
+        raise ValueError("Invalid window or analysis end timestamp")
+    cutoff = as_of - timedelta(days=days)
+    baseline = cutoff - timedelta(days=days)
+    selected = sorted((t for t in tickets if baseline <= t.created_at < as_of), key=lambda t: (t.created_at, t.id))
+    report = Report(as_of=as_of, window_days=days, tickets_analyzed=len(selected), embedding_mode=embedder.mode, issues=[])
+    if not selected:
+        return report
+    vectors = embedder.embed([ticket.text for ticket in selected])
+    if len(vectors) != len(selected) or not vectors[0] or any(len(v) != len(vectors[0]) or not all(isinstance(x, (int, float)) and isfinite(x) for x in v) for v in vectors):
+        raise EmbeddingError("Invalid embedding dimensions or values")
+    vectors = [normalize(vector) for vector in vectors]
+    # Greedy complete-link clustering. Each candidate must resemble every member.
+    clusters: list[list[int]] = []
+    for index, vector in enumerate(vectors):
+        best_cluster = None
+        best_score = embedder.threshold
+        for cluster in clusters:
+            similarity = min(cosine(vector, vectors[member]) for member in cluster)
+            if similarity >= best_score:
+                best_cluster, best_score = cluster, similarity
+        if best_cluster is None:
+            clusters.append([index])
+        else:
+            best_cluster.append(index)
+    for cluster in clusters:
+        current = [i for i in cluster if selected[i].created_at >= cutoff]
+        if not current:
+            continue
+        baseline_count = len(cluster) - len(current)
+        evidence = [selected[i] for i in current]
+        representative = max(current, key=lambda i: sum(cosine(vectors[i], vectors[j]) for j in cluster))
+        title = selected[representative].text
+        max_severity = max(ticket.severity for ticket in evidence)
+        spike = len(current) >= 3 and len(current) >= 2 * max(1, baseline_count)
+        first = evidence[0].created_at
+        nearby = [release for release in releases if first - timedelta(days=3) <= release.date <= first]
+        release = max(nearby, key=lambda item: item.date, default=None)
+        report.issues.append(Issue(
+            title=title, current_count=len(current), baseline_count=baseline_count, max_severity=max_severity,
+            priority_score=len(current) * max_severity * (2 if spike else 1), spike=spike,
+            related_release=release, evidence=evidence,
+            engineering_task=f"Investigate '{title}'. Review {len(current)} current tickets (previous window: {baseline_count}), reproduce the behavior, and document the fix or mitigation.",
+        ))
+    report.issues.sort(key=lambda issue: (-issue.priority_score, issue.title))
+    return report
