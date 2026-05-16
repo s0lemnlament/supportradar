@@ -1,12 +1,9 @@
 from datetime import datetime, timedelta
+import numpy as np
 from math import isfinite
 
-from .embeddings import Embedder, EmbeddingError, normalize
+from .embeddings import Embedder, EmbeddingError
 from .models import Issue, Release, Report, Ticket
-
-
-def cosine(left: list[float], right: list[float]) -> float:
-    return sum(a * b for a, b in zip(left, right, strict=True))
 
 
 def analyze(tickets: list[Ticket], releases: list[Release], embedder: Embedder, as_of: datetime, days: int = 14) -> Report:
@@ -21,14 +18,17 @@ def analyze(tickets: list[Ticket], releases: list[Release], embedder: Embedder, 
     vectors = embedder.embed([ticket.text for ticket in selected])
     if len(vectors) != len(selected) or not vectors[0] or any(len(v) != len(vectors[0]) or not all(isinstance(x, (int, float)) and isfinite(x) for x in v) for v in vectors):
         raise EmbeddingError("Invalid embedding dimensions or values")
-    vectors = [normalize(vector) for vector in vectors]
+    matrix = np.asarray(vectors, dtype=np.float32)
+    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+    matrix = matrix / np.where(norms > 0, norms, 1)
+    similarities = matrix @ matrix.T
     # Greedy complete-link clustering. Each candidate must resemble every member.
     clusters: list[list[int]] = []
-    for index, vector in enumerate(vectors):
+    for index in range(len(vectors)):
         best_cluster = None
         best_score = embedder.threshold
         for cluster in clusters:
-            similarity = min(cosine(vector, vectors[member]) for member in cluster)
+            similarity = float(similarities[index, cluster].min())
             if similarity >= best_score:
                 best_cluster, best_score = cluster, similarity
         if best_cluster is None:
@@ -41,7 +41,7 @@ def analyze(tickets: list[Ticket], releases: list[Release], embedder: Embedder, 
             continue
         baseline_count = len(cluster) - len(current)
         evidence = [selected[i] for i in current]
-        representative = max(current, key=lambda i: sum(cosine(vectors[i], vectors[j]) for j in cluster))
+        representative = max(current, key=lambda i: float(similarities[i, cluster].sum()))
         title = selected[representative].text
         max_severity = max(ticket.severity for ticket in evidence)
         spike = len(current) >= 3 and len(current) >= 2 * max(1, baseline_count)

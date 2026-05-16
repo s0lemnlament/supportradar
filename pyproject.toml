@@ -3,7 +3,7 @@ name = "support-radar"
 version = "0.1.0"
 description = "Customer complaint clustering and engineering triage"
 requires-python = ">=3.11"
-dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "pydantic>=2.10,<3", "python-multipart>=0.0.18,<1", "jinja2>=3.1,<4", "httpx>=0.27,<1", "psycopg[binary]>=3.2,<4"]
+dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "pydantic>=2.10,<3", "python-multipart>=0.0.18,<1", "jinja2>=3.1,<4", "httpx>=0.27,<1", "psycopg[binary]>=3.2,<4", "numpy>=1.26,<3"]
 
 [dependency-groups]
 dev = ["pytest>=8,<10"]

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SupportRadar</title>
+<style>
+body{font:16px system-ui;color:#17233a;background:#f4f6fb;max-width:980px;margin:40px auto;padding:0 20px}h1{font-size:38px;letter-spacing:-1px;margin-bottom:4px}form,article{background:white;border:1px solid #dfe4ed;padding:20px;margin:18px 0;border-radius:12px}label{display:block;margin:10px 0}button{background:#234d9b;color:white;padding:10px 18px;border:0;border-radius:5px;font-weight:bold}small{color:#5d687e}strong.spike{color:#aa3528}details{margin-top:15px}p.error{color:#aa3528}a{color:#234d9b}blockquote{margin:12px 0;padding-left:12px;border-left:3px solid #bdc9df}
+</style>
+</head>
+<body>
+<h1>SupportRadar</h1><p>Customer feedback trends and engineering triage</p>
+{% if archive %}<a href="/api/history">Saved analyses (JSON)</a>{% endif %}
+<form action="/analyze" method="post" enctype="multipart/form-data">
+<h2>Analyze a support export</h2><label>Tickets CSV <input required type="file" name="tickets" accept=".csv"></label>
+<label>Release history CSV <input required type="file" name="releases" accept=".csv"></label>
+<label>Analysis end (UTC, exclusive) <input required type="date" name="as_of" value="{{ date }}"></label><button>Analyze</button> <a href="/">Load demo</a>
+</form>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if report %}<h2>{{ report.tickets_analyzed }} tickets across two {{ report.window_days }}-day windows</h2>
+<p><small>Mode: {{ report.embedding_mode }} · ending {{ date }} UTC. Release proximity is a correlation signal.</small> <a href="/docs">API docs</a></p>
+{% for issue in report.issues %}<article><h3>{{ issue.title }}</h3>
+<p><b>Priority {{ issue.priority_score }}</b> · {{ issue.current_count }} current / {{ issue.baseline_count }} previous · severity {{ issue.max_severity }} {% if issue.spike %}<strong class="spike">· Complaint spike</strong>{% endif %}</p>
+{% if issue.related_release %}<p>Nearby release: <b>{{ issue.related_release.version }}</b> — {{ issue.related_release.notes }}</p>{% endif %}
+<p>{{ issue.engineering_task }}</p><details><summary>Evidence ({{ issue.evidence|length }} tickets)</summary>
+{% for ticket in issue.evidence %}<blockquote>{{ ticket.text }}<br><small>{{ ticket.id }} · severity {{ ticket.severity }} · {{ ticket.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</small></blockquote>{% endfor %}</details>
+</article>{% else %}<p>No current issues in this analysis period.</p>{% endfor %}{% endif %}
+</body></html>

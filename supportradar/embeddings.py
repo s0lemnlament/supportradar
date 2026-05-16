@@ -1,5 +1,4 @@
 import hashlib
-import math
 import re
 from typing import Protocol
 
@@ -78,8 +77,3 @@ class OpenAIEmbedder:
                 raise EmbeddingError("Invalid semantic embedding response")
             result.extend(row["embedding"] for row in rows)
         return result
-
-
-def normalize(vector: list[float]) -> list[float]:
-    magnitude = math.sqrt(sum(x * x for x in vector))
-    return [x / magnitude for x in vector] if magnitude else vector

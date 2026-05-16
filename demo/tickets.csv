@@ -1,0 +1,14 @@
+id,created_at,severity,text
+SR-101,2026-11-18T10:00:00Z,2,CSV report export timeout on large account
+SR-102,2026-11-20T14:00:00Z,3,Card charge duplicate after checkout refresh
+SR-103,2026-11-23T09:00:00Z,2,Unable to update delivery address
+SR-104,2026-11-25T15:00:00Z,2,CSV report export timeout on large workspace
+SR-201,2026-12-01T10:15:00Z,4,Card charged twice after checkout refresh
+SR-202,2026-12-01T11:00:00Z,5,Duplicate card charge after checkout refresh
+SR-203,2026-12-02T09:12:00Z,4,Card payment double after checkout refresh
+SR-204,2026-12-02T13:03:00Z,4,Card double charge after checkout refresh
+SR-205,2026-12-03T08:30:00Z,5,Duplicate card payment after checkout refresh
+SR-206,2026-12-04T10:00:00Z,3,CSV report export timeout on large account
+SR-207,2026-12-05T11:00:00Z,3,CSV report export timeout on large workspace
+SR-208,2026-12-06T09:30:00Z,2,Unable to update delivery address
+SR-209,2026-12-07T10:30:00Z,3,Unable to update shipping address

@@ -1,0 +1,3 @@
+version,date,notes
+v2.14.0,2026-11-30T12:00:00Z,Checkout retry handling and card authorization changes
+v2.14.1,2026-12-06T12:00:00Z,Updated delivery address validation
