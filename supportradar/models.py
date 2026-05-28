@@ -1,10 +1,12 @@
 from datetime import datetime, timezone
 from typing import Annotated
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Ticket(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     id: Annotated[str, Field(min_length=1, max_length=100)]
     created_at: datetime
     severity: Annotated[int, Field(ge=1, le=5)]
@@ -19,6 +21,8 @@ class Ticket(BaseModel):
 
 
 class Release(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     version: Annotated[str, Field(min_length=1, max_length=100)]
     date: datetime
     notes: Annotated[str, Field(max_length=4000)]
