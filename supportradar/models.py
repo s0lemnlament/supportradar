@@ -1,7 +1,18 @@
 from datetime import datetime, timezone
+import re
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+def validate_timestamp_input(value):
+    if isinstance(value, datetime):
+        return value
+    if not isinstance(value, str) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})", value
+    ):
+        raise ValueError("timestamp must be an RFC3339 string with timezone")
+    return value
 
 
 class Ticket(BaseModel):
@@ -11,6 +22,11 @@ class Ticket(BaseModel):
     created_at: datetime
     severity: Annotated[int, Field(ge=1, le=5)]
     text: Annotated[str, Field(min_length=1, max_length=12000)]
+
+    @field_validator("created_at", mode="before")
+    @classmethod
+    def validate_date_input(cls, value):
+        return validate_timestamp_input(value)
 
     @field_validator("created_at")
     @classmethod
@@ -26,6 +42,11 @@ class Release(BaseModel):
     version: Annotated[str, Field(min_length=1, max_length=100)]
     date: datetime
     notes: Annotated[str, Field(max_length=4000)]
+
+    @field_validator("date", mode="before")
+    @classmethod
+    def validate_date_input(cls, value):
+        return validate_timestamp_input(value)
 
     @field_validator("date")
     @classmethod
