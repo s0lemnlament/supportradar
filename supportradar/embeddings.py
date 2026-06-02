@@ -1,5 +1,6 @@
 import hashlib
 import re
+import unicodedata
 from typing import Protocol
 
 import httpx
@@ -35,7 +36,8 @@ class LocalEmbedder:
         output = []
         for text in texts:
             vector = [0.0] * 256
-            for word in re.findall(r"[a-z0-9]+", text.lower()):
+            normalized = unicodedata.normalize("NFKC", text).casefold()
+            for word in re.findall(r"[^\W_]+", normalized):
                 if word in STOP:
                     continue
                 token = ALIASES.get(word, word)
