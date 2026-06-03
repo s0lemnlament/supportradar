@@ -74,7 +74,13 @@ class OpenAIEmbedder:
                 json={"model": "text-embedding-3-small", "input": batch},
             )
             response.raise_for_status()
-            rows = sorted(response.json()["data"], key=lambda row: row["index"])
+            rows = response.json()["data"]
+            if not isinstance(rows, list) or not all(
+                isinstance(row, dict) and type(row.get("index")) is int
+                and isinstance(row.get("embedding"), list) for row in rows
+            ):
+                raise EmbeddingError("Invalid semantic embedding response")
+            rows = sorted(rows, key=lambda row: row["index"])
             if [row["index"] for row in rows] != list(range(len(batch))):
                 raise EmbeddingError("Invalid semantic embedding response")
             result.extend(row["embedding"] for row in rows)
