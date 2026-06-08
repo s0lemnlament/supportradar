@@ -18,7 +18,9 @@ def analyze(tickets: list[Ticket], releases: list[Release], embedder: Embedder, 
     vectors = embedder.embed([ticket.text for ticket in selected])
     if len(vectors) != len(selected) or not vectors[0] or any(len(v) != len(vectors[0]) or not all(isinstance(x, (int, float)) and isfinite(x) for x in v) for v in vectors):
         raise EmbeddingError("Invalid embedding dimensions or values")
-    matrix = np.asarray(vectors, dtype=np.float32)
+    matrix = np.asarray(vectors, dtype=np.float64)
+    scale = np.max(np.abs(matrix), axis=1, keepdims=True)
+    matrix = matrix / np.where(scale > 0, scale, 1)
     norms = np.linalg.norm(matrix, axis=1, keepdims=True)
     matrix = matrix / np.where(norms > 0, norms, 1)
     similarities = matrix @ matrix.T
