@@ -16,7 +16,16 @@ def analyze(tickets: list[Ticket], releases: list[Release], embedder: Embedder, 
     if not selected:
         return report
     vectors = embedder.embed([ticket.text for ticket in selected])
-    if len(vectors) != len(selected) or not vectors[0] or any(len(v) != len(vectors[0]) or not all(isinstance(x, (int, float)) and isfinite(x) for x in v) for v in vectors):
+    try:
+        valid_vectors = (
+            len(vectors) == len(selected) and bool(vectors[0])
+            and all(len(vector) == len(vectors[0])
+                    and all(type(value) in (int, float) and isfinite(value) for value in vector)
+                    for vector in vectors)
+        )
+    except (TypeError, OverflowError):
+        valid_vectors = False
+    if not valid_vectors:
         raise EmbeddingError("Invalid embedding dimensions or values")
     matrix = np.asarray(vectors, dtype=np.float64)
     scale = np.max(np.abs(matrix), axis=1, keepdims=True)
