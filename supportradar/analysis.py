@@ -58,7 +58,7 @@ def analyze(tickets: list[Ticket], releases: list[Release], embedder: Embedder, 
         spike = len(current) >= 3 and len(current) >= 2 * max(1, baseline_count)
         first = evidence[0].created_at
         nearby = [release for release in releases if first - timedelta(days=3) <= release.date <= first]
-        release = max(nearby, key=lambda item: item.date, default=None)
+        release = max(nearby, key=lambda item: (item.date, item.version), default=None)
         report.issues.append(Issue(
             title=title, current_count=len(current), baseline_count=baseline_count, max_severity=max_severity,
             priority_score=len(current) * max_severity * (2 if spike else 1), spike=spike,
