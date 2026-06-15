@@ -13,7 +13,8 @@ body{font:16px system-ui;color:#17233a;background:#f4f6fb;max-width:980px;margin
 <form action="/analyze" method="post" enctype="multipart/form-data">
 <h2>Analyze a support export</h2><label>Tickets CSV <input required type="file" name="tickets" accept=".csv"></label>
 <label>Release history CSV <input required type="file" name="releases" accept=".csv"></label>
-<label>Analysis end (UTC, exclusive) <input required type="date" name="as_of" value="{{ date }}"></label><button>Analyze</button> <a href="/">Load demo</a>
+<label>Analysis end (UTC, exclusive) <input required type="date" name="as_of" value="{{ date }}"></label>
+<label>Window length (days) <input required type="number" name="window_days" min="1" max="90" value="{{ report.window_days if report else 14 }}"></label><button>Analyze</button> <a href="/">Load demo</a>
 </form>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 {% if report %}<h2>{{ report.tickets_analyzed }} tickets across two {{ report.window_days }}-day windows</h2>

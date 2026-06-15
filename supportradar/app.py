@@ -86,9 +86,10 @@ def analyze_upload(request: Request, tickets: UploadFile, releases: UploadFile, 
 
 
 @app.post("/analyze", response_class=HTMLResponse)
-def submit(request: Request, tickets: UploadFile = File(...), releases: UploadFile = File(...), as_of: date = Form(...)):
+def submit(request: Request, tickets: UploadFile = File(...), releases: UploadFile = File(...),
+           as_of: date = Form(...), window_days: int = Form(14, ge=1, le=90)):
     try:
-        return render(request, analyze_upload(request, tickets, releases, as_of), as_of)
+        return render(request, analyze_upload(request, tickets, releases, as_of, window_days), as_of)
     except ValueError as error:
         return render(request, None, as_of, str(error), 422)
     except EmbeddingError as error:
