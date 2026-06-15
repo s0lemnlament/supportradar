@@ -27,9 +27,9 @@ def get_embedder():
     return OpenAIEmbedder(key) if key else LocalEmbedder()
 
 
-def make_report(tickets: bytes, releases: bytes, as_of: date) -> Report:
+def make_report(tickets: bytes, releases: bytes, as_of: date, window_days: int = 14) -> Report:
     end = datetime.combine(as_of, time.min, timezone.utc)
-    return analyze(read_tickets(tickets), read_releases(releases), get_embedder(), end)
+    return analyze(read_tickets(tickets), read_releases(releases), get_embedder(), end, days=window_days)
 
 
 def demo_report() -> Report:
@@ -77,8 +77,8 @@ def demo():
         raise HTTPException(502, str(error)) from error
 
 
-def analyze_upload(request: Request, tickets: UploadFile, releases: UploadFile, as_of: date) -> Report:
-    report = make_report(read_file(tickets), read_file(releases), as_of)
+def analyze_upload(request: Request, tickets: UploadFile, releases: UploadFile, as_of: date, window_days: int = 14) -> Report:
+    report = make_report(read_file(tickets), read_file(releases), as_of, window_days)
     store = request.app.state.store
     if store:
         store.save(report)
@@ -99,9 +99,10 @@ def submit(request: Request, tickets: UploadFile = File(...), releases: UploadFi
 
 
 @app.post("/api/analyze", response_model=Report)
-def analyze_api(request: Request, tickets: UploadFile = File(...), releases: UploadFile = File(...), as_of: date = Form(...)):
+def analyze_api(request: Request, tickets: UploadFile = File(...), releases: UploadFile = File(...),
+                as_of: date = Form(...), window_days: int = Form(14, ge=1, le=90)):
     try:
-        return analyze_upload(request, tickets, releases, as_of)
+        return analyze_upload(request, tickets, releases, as_of, window_days)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     except EmbeddingError as error:
