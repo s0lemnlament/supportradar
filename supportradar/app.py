@@ -33,7 +33,9 @@ def make_report(tickets: bytes, releases: bytes, as_of: date, window_days: int =
 
 
 def demo_report() -> Report:
-    return make_report((ROOT / "demo/tickets.csv").read_bytes(), (ROOT / "demo/releases.csv").read_bytes(), DEMO_DATE)
+    tickets = read_tickets((ROOT / "demo/tickets.csv").read_bytes())
+    releases = read_releases((ROOT / "demo/releases.csv").read_bytes())
+    return analyze(tickets, releases, LocalEmbedder(), datetime.combine(DEMO_DATE, time.min, timezone.utc))
 
 
 @asynccontextmanager
