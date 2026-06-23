@@ -26,3 +26,9 @@ class ReportStore:
         with psycopg.connect(self.database_url, connect_timeout=5) as db:
             rows = db.execute("SELECT id, created_at, report FROM support_reports ORDER BY id DESC LIMIT 20").fetchall()
         return [{"id": row[0], "created_at": row[1].isoformat(), "report": row[2]} for row in rows]
+
+
+def get(self, report_id: int) -> Report | None:
+    with psycopg.connect(self.database_url, connect_timeout=5) as db:
+        row = db.execute("SELECT report FROM support_reports WHERE id = %s", (report_id,)).fetchone()
+    return Report.model_validate(row[0]) if row else None
