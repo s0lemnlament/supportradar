@@ -125,3 +125,20 @@ def history(request: Request):
     except psycopg.Error as error:
         logger.exception("Unable to load archive")
         raise HTTPException(503, "Unable to load archive") from error
+
+
+@app.get("/api/history/{report_id}", response_model=Report)
+def saved_analysis(request: Request, report_id: int):
+    store = request.app.state.store
+    if store is None:
+        raise HTTPException(503, "Report archive is not configured")
+    if report_id < 1:
+        raise HTTPException(404, "Report not found")
+    try:
+        report = store.get(report_id)
+    except psycopg.Error as error:
+        logger.exception("Unable to load archived report")
+        raise HTTPException(503, "Unable to load archive") from error
+    if report is None:
+        raise HTTPException(404, "Report not found")
+    return report
