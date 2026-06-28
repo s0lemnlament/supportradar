@@ -96,3 +96,20 @@ def test_embedding_provider_order_and_payload():
 def test_release_validation():
     with pytest.raises(ValueError):
         read_releases(b"version,date,notes\nv1,not-a-date,test")
+
+
+def test_direct_models_reject_blank_text_and_unix_timestamp():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        Ticket(id="  ", created_at=END, severity=2, text="valid")
+    with pytest.raises(ValidationError):
+        Ticket(id="1", created_at=END, severity=2, text="  ")
+    with pytest.raises(ValidationError):
+        Ticket(id="1", created_at="1700000000", severity=2, text="valid")
+
+
+def test_unicode_embedding_uses_complaint_text():
+    vector, equivalent = LocalEmbedder().embed(["Ошибка оплаты", "ОШИБКА ОПЛАТЫ"])
+    assert any(vector)
+    assert vector == equivalent
