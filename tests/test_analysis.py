@@ -113,3 +113,28 @@ def test_unicode_embedding_uses_complaint_text():
     vector, equivalent = LocalEmbedder().embed(["Ошибка оплаты", "ОШИБКА ОПЛАТЫ"])
     assert any(vector)
     assert vector == equivalent
+
+
+def test_extreme_vectors_remain_clusterable():
+    class ExtremeEmbedder:
+        mode = "test"
+        threshold = 0.9
+
+        def embed(self, texts):
+            return [[1e300, 1e300] for _ in texts]
+
+    tickets = [Ticket(id=str(i), created_at=END.replace(day=7), severity=2, text="complaint") for i in range(2)]
+    report = analyze(tickets, [], ExtremeEmbedder(), END)
+    assert len(report.issues) == 1
+    assert report.issues[0].current_count == 2
+
+
+def test_bad_provider_rows_are_rejected():
+    from supportradar.embeddings import EmbeddingError
+
+    def handler(request):
+        return httpx.Response(200, json={"data": [{"index": True, "embedding": [1, 0]}]})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(EmbeddingError):
+            OpenAIEmbedder("mock", client=client).embed(["complaint"])
