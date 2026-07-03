@@ -138,3 +138,19 @@ def test_bad_provider_rows_are_rejected():
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         with pytest.raises(EmbeddingError):
             OpenAIEmbedder("mock", client=client).embed(["complaint"])
+
+
+def test_custom_window_and_demo_offline(client, monkeypatch):
+    files = {
+        "tickets": ("tickets.csv", fixture("tickets.csv"), "text/csv"),
+        "releases": ("releases.csv", fixture("releases.csv"), "text/csv"),
+    }
+    response = client.post("/api/analyze", files=files, data={"as_of": "2026-12-08", "window_days": 7})
+    assert response.status_code == 200
+    assert response.json()["window_days"] == 7
+    response = client.post("/api/analyze", files=files, data={"as_of": "2026-12-08", "window_days": 91})
+    assert response.status_code == 422
+    monkeypatch.setenv("OPENAI_API_KEY", "not-a-real-key")
+    demo = client.get("/api/demo")
+    assert demo.status_code == 200
+    assert demo.json()["embedding_mode"] == "local lexical demo"
