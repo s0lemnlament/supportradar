@@ -22,7 +22,7 @@ curl -s -X POST http://127.0.0.1:8000/api/analyze \
 
 The bundled incident contains a duplicate-card-charge cluster of five complaints in the current window and one in the preceding window, with a maximum severity of five. It receives priority 50 and is flagged as a spike. Release `v2.14.0` occurred shortly before the first current complaint and appears in the evidence packet.
 
-The `/docs` endpoint provides the OpenAPI interface.
+The `/docs` endpoint provides the OpenAPI interface. Set `window_days` (1–90, default 14) on the upload form or multipart API to compare shorter or longer periods. The bundled demo always uses the offline lexical embedder.
 
 ## Input files
 
@@ -41,7 +41,7 @@ The default local embedding uses hashed words and a small set of explicit aliase
 
 ## Optional report archive
 
-To retain analysis history for product retrospectives, start PostgreSQL and set `DATABASE_URL` before running the application. The archive stores submitted reports and their evidence as JSONB. The web dashboard links to the latest 20 saved reports at `/api/history`.
+To retain analysis history for product retrospectives, start PostgreSQL and set `DATABASE_URL` before running the application. The archive stores submitted reports and their evidence as JSONB. The web dashboard links to the latest 20 saved reports at `/api/history`. Retrieve a single saved report with `GET /api/history/{id}`.
 
 ```sh
 docker compose up -d
