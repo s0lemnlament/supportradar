@@ -154,3 +154,19 @@ def test_custom_window_and_demo_offline(client, monkeypatch):
     demo = client.get("/api/demo")
     assert demo.status_code == 200
     assert demo.json()["embedding_mode"] == "local lexical demo"
+
+
+def test_saved_report_lookup(client, monkeypatch):
+    from supportradar.models import Report
+
+    report = Report.model_validate(client.get("/api/demo").json())
+
+    class Store:
+        def get(self, report_id):
+            return report if report_id == 42 else None
+
+    assert client.get("/api/history/42").status_code == 503
+    monkeypatch.setattr(app.state, "store", Store())
+    assert client.get("/api/history/42").json() == report.model_dump(mode="json")
+    assert client.get("/api/history/99").status_code == 404
+    assert client.get("/api/history/0").status_code == 404
