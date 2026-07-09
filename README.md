@@ -31,7 +31,7 @@ Ticket CSV header: `id,created_at,severity,text`. IDs must be unique, dates requ
 ## How it works
 
 1. Parse and validate both CSV exports using Pydantic.
-2. Embed ticket descriptions from the current and preceding 14-day windows.
+2. Embed ticket descriptions from the current and preceding comparison windows (14 days by default).
 3. Normalize embeddings and compute pairwise cosine similarities in NumPy. Cluster using greedy complete-link similarity to prevent chains of loosely related tickets merging.
 4. Rank by current count × maximum severity, doubled for a spike. A spike requires three or more current tickets and at least twice the baseline volume.
 5. Attach the latest release within three days before the earliest current complaint as a review candidate.
